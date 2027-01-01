@@ -51,6 +51,8 @@ pub struct Alerts {
     pub argus_events: String,
     /// VortexWall's enforcing unit, read from the journal; empty = off.
     pub vortexwall_unit: String,
+    /// Tell about devices not seen on this network before.
+    pub new_devices: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -138,6 +140,7 @@ impl Default for Alerts {
                 .display()
                 .to_string(),
             vortexwall_unit: "vortexwall-enforce.service".into(),
+            new_devices: true,
         }
     }
 }
@@ -184,6 +187,7 @@ mod tests {
         assert_eq!(c.dockspace.url, "http://127.0.0.1:7070");
         assert_eq!(c.push.allowed_hosts, vec!["ntfy.example"]);
         assert!(c.alerts.enabled);
+        assert!(c.alerts.new_devices);
     }
 
     #[test]

@@ -34,7 +34,8 @@ nightwatchd (127.0.0.1:8769, published by tailscale serve)
   - run a Cyberdeck scan
   - acknowledge alerts
 - **🚨 Alert.** A unit failing or restarting itself, a running stack dropping,
-  an Argus integrity change, a VortexWall ban, DaemonHall going quiet. Alerts
+  an Argus integrity change, a VortexWall ban or port scan, a new device on
+  your network, DaemonHall going quiet. Alerts
   are kept in `~/.local/state/nightwatch/alerts.jsonl` and pushed through
   UnifiedPush to your own ntfy server.
 - **🧾 Attribute.** Every action shows up in the service's own log as
@@ -106,6 +107,7 @@ enabled = true
 poll_secs = 15                 # DaemonHall; Dockspace is polled 4× less often
 argus_events = "~/.local/state/argus/events.jsonl"   # "" = off
 vortexwall_unit = "vortexwall-enforce.service"       # "" = off
+new_devices = true             # devices not seen on this network before
 
 [push]
 allowed_hosts = []             # e.g. ["darkbox.tail9311b5.ts.net"]; empty = push off
@@ -120,6 +122,22 @@ access_client_secret_file = ""
 
 A typo in a key is an error, not a silent default. That way a misspelled
 `allowed_hosts` can't quietly turn the push allowlist off.
+
+## 🛰️ New devices on your network
+
+nightwatchd remembers every device this host has exchanged packets with, and
+alerts once when it sees one it doesn't know. It only reads the kernel's own
+table and never sends anything, so:
+
+- A device that never talks to this host isn't noticed. Most do within minutes,
+  because they look around for printers, TVs and shared folders.
+- The first hour on a network is silent, while it learns what is normal.
+- A phone that changes its private Wi-Fi address counts as a new device.
+- Only IPv4, and only the network this host reaches the internet through.
+
+The list is in `~/.local/state/nightwatch/devices.json`. Delete it to start
+over, and restart nightwatchd. Port scan alerts need VortexWall with its
+`port-scan` filter turned on.
 
 ## 🔔 Push with ntfy
 

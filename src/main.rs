@@ -9,6 +9,7 @@
 mod alerts;
 mod api;
 mod config;
+mod devices;
 mod jsonfile;
 mod mission;
 mod policy;
@@ -321,6 +322,13 @@ async fn serve(config_path: PathBuf) {
             tokio::spawn(alerts::watch_vortexwall(
                 alerts.clone(),
                 cfg.alerts.vortexwall_unit.clone(),
+            ));
+        }
+        if cfg.alerts.new_devices {
+            let known = config::state_dir().join("devices.json");
+            tokio::spawn(devices::watch(
+                alerts.clone(),
+                jsonfile::JsonFile::open(known),
             ));
         }
     }

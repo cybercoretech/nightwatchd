@@ -7,7 +7,8 @@
 //!   on its own; DaemonHall itself going quiet.
 //! - Dockspace: a stack that was running dropping to partial or stopped.
 //! - Argus: new, unaccepted file-integrity events.
-//! - VortexWall: bans, read from its unit's journal.
+//! - VortexWall: bans and port scans, read from its unit's journal.
+//! - The network: devices not seen before (see `devices`).
 //!
 //! The first poll of each source is a silent baseline, so restarting
 //! nightwatchd doesn't re-announce old trouble. Repeats of the same alert
@@ -463,7 +464,7 @@ fn argus_alert<'a>(paths: &[String]) -> Option<NewAlert<'a>> {
     })
 }
 
-/// VortexWall: follow its unit's journal for bans.
+/// VortexWall: follow its unit's journal for bans and port scans.
 pub async fn watch_vortexwall(store: Arc<Store>, unit: String) {
     use tokio::io::AsyncBufReadExt;
     loop {
@@ -489,8 +490,21 @@ pub async fn watch_vortexwall(store: Arc<Store>, unit: String) {
 }
 
 /// `[BANNED] 203.0.113.9 for 3600s (threshold 5 reached)`
+/// `[scan] 192.168.88.10 tried 5 ports within 1m`
 fn ban_alert<'a>(line: &str) -> Option<NewAlert<'a>> {
-    let rest = line.trim().strip_prefix("[BANNED] ")?;
+    let line = line.trim();
+    if let Some(rest) = line.strip_prefix("[scan] ") {
+        let ip = rest.split_whitespace().next()?.to_string();
+        return Some(NewAlert {
+            source: "vortexwall",
+            severity: Severity::Warn,
+            key: format!("scan:{ip}"),
+            title: format!("{ip} is scanning ports"),
+            body: rest.to_string(),
+            subject: ip,
+        });
+    }
+    let rest = line.strip_prefix("[BANNED] ")?;
     let ip = rest.split_whitespace().next()?.to_string();
     Some(NewAlert {
         source: "vortexwall",
@@ -613,5 +627,9 @@ mod tests {
         let b = ban_alert("[BANNED] 203.0.113.9 for 3600s (threshold 5 reached)").unwrap();
         assert_eq!(b.subject, "203.0.113.9");
         assert!(ban_alert("[DRY-RUN] would ban 1.2.3.4").is_none());
+        let s = ban_alert("[scan] 192.168.88.10 tried 5 ports within 1m").unwrap();
+        assert_eq!(s.title, "192.168.88.10 is scanning ports");
+        assert_eq!(s.subject, "192.168.88.10");
+        assert_eq!(s.severity, Severity::Warn);
     }
 }

@@ -65,7 +65,8 @@ and nightwatchd themselves. Add more with `[policy] protected_units`.
   answering.
 - **dockspace:** a stack that was running became partial or stopped.
 - **argus:** an integrity change.
-- **vortexwall:** a ban.
+- **vortexwall:** a ban, or a port scan that was not a ban.
+- **network:** a device that was not seen on this network before.
 
 ## Push (UnifiedPush)
 
